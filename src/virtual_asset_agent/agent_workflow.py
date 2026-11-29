@@ -78,6 +78,8 @@ def get_agent_settings() -> dict[str, Any]:
         'temperature': float(os.getenv('AI_TEMPERATURE', '0.2')),
         'timeout': int(os.getenv('AI_TIMEOUT_SECONDS', '60')),
         'enabled': os.getenv('AI_ENABLED', 'true').strip().lower() in {'1', 'true', 'yes', 'on'},
+        'ollama_model': os.getenv('OLLAMA_MODEL', 'qwen2.5:7b'),
+        'ollama_base_url': os.getenv('OLLAMA_BASE_URL', 'http://localhost:11434'),
     }
 
 
