@@ -536,8 +536,8 @@ def generate_daily_brief(root, news, period_label=None):
     source_date = brief_date if today_items else yesterday
     prompt = (
         "You are a financial journalist and virtual-asset analyst. Write exactly one professional paragraph of no more than "
-        "70 words. Cover only developments dated " + source_date + ". Summarize the most newsworthy development; "
-        "if closely related developments are available, include at most one additional item. Do not recap every item or use "
+        "100 words. Cover only developments dated " + source_date + ". Summarize today's most important news; "
+        "Do not recap every item or use "
         "historical 30-day context. Use only the evidence below, do not invent facts, and cite a referenced item with its "
         "Markdown source link: [Source title](URL). "
         + ("This is a yesterday-fallback daily brief because no evidence is dated today. " if fallback_status == 'yesterday-fallback' else '')
@@ -560,7 +560,10 @@ def generate_daily_brief(root, news, period_label=None):
                 summary = 'Nothing special was collected for today. No AI summary was generated from the available evidence.'
         else:
             raise RuntimeError('AI provider is disabled')
-    except Exception:
+    except Exception as exc:
+        error_name = exc.__class__.__name__
+        model_name = f'deterministic fallback ({error_name})'
+        status = f'ai-error-{fallback_status}' if fallback_status == 'yesterday-fallback' else 'ai-error'
         lead = evidence[0]
         title = str(lead.get('title') or 'Yesterday’s development')
         publisher = str(lead.get('publisher') or 'Source')
