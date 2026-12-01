@@ -1,0 +1,407 @@
+{
+  "dataset_version": "hkma-retrieval-v1",
+  "annotation_status": "assistant_authored_draft_pending_human_review",
+  "baseline": "Reader literal phrase search, date/document/ordinal order",
+  "k": 5,
+  "python_version": "3.10.9",
+  "sqlite_version": "3.39.4",
+  "documents": 12,
+  "chunks": 185,
+  "cases_sha256": "041a2aee7714622b081e714f8236f27a64143b0076f097aee7f0f81668af4ed2",
+  "manifest_sha256": "b8fbf1086e031bd8c421f1197bcfb4cab6b430fd136e4ce337211a0f7db1f393",
+  "reader_sha256": "512978b812b0a4265687a3b0f5e1289eb3be788df2dc6ce20a6397e9a2828484",
+  "evaluator_sha256": "c49d33aa418d495130f5a3fb88b9b682496fedb9beff79b2796bed38c2aa2be0",
+  "database_sha256_before": "4c620dff3ccfb7be5bc92aafeee77f202945036ebaaf6ad2f49d1295fa11e6fd",
+  "database_sha256_after": "4c620dff3ccfb7be5bc92aafeee77f202945036ebaaf6ad2f49d1295fa11e6fd",
+  "metrics": {
+    "cases": 20,
+    "supported_cases": 17,
+    "hit_at_k": 0.47058823529411764,
+    "mrr_at_k": 0.4264705882352941,
+    "empty_expected_cases": 3,
+    "unexpected_result_rate": 0.0
+  },
+  "groups": {
+    "broad_phrase": {
+      "cases": 2,
+      "supported_cases": 2,
+      "hit_at_k": 0.5,
+      "mrr_at_k": 0.125,
+      "empty_expected_cases": 0,
+      "unexpected_result_rate": null
+    },
+    "crosslingual": {
+      "cases": 2,
+      "supported_cases": 2,
+      "hit_at_k": 0.0,
+      "mrr_at_k": 0.0,
+      "empty_expected_cases": 0,
+      "unexpected_result_rate": null
+    },
+    "date_filter": {
+      "cases": 2,
+      "supported_cases": 1,
+      "hit_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "empty_expected_cases": 1,
+      "unexpected_result_rate": 0.0
+    },
+    "exact_phrase": {
+      "cases": 6,
+      "supported_cases": 6,
+      "hit_at_k": 1.0,
+      "mrr_at_k": 1.0,
+      "empty_expected_cases": 0,
+      "unexpected_result_rate": null
+    },
+    "natural_question": {
+      "cases": 6,
+      "supported_cases": 6,
+      "hit_at_k": 0.0,
+      "mrr_at_k": 0.0,
+      "empty_expected_cases": 0,
+      "unexpected_result_rate": null
+    },
+    "unsupported": {
+      "cases": 2,
+      "supported_cases": 0,
+      "hit_at_k": null,
+      "mrr_at_k": null,
+      "empty_expected_cases": 2,
+      "unexpected_result_rate": 0.0
+    }
+  },
+  "cases": [
+    {
+      "id": "exact_phrase-01",
+      "group": "exact_phrase",
+      "expected": "supported",
+      "query": "Anchorpoint Financial Limited",
+      "filters": {},
+      "returned_chunk_ids": [
+        "46a1bbb5f005877268206e2a66440149df0ae28514632a2d9437ba8227683171"
+      ],
+      "labelled_chunk_ids": [
+        "46a1bbb5f005877268206e2a66440149df0ae28514632a2d9437ba8227683171"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "empty_result": false,
+      "diagnostic": "labelled_evidence_found"
+    },
+    {
+      "id": "natural_question-01",
+      "group": "natural_question",
+      "expected": "supported",
+      "query": "Which entities received licences in the 10 April 2026 announcement?",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "46a1bbb5f005877268206e2a66440149df0ae28514632a2d9437ba8227683171"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": true,
+      "diagnostic": "no_results"
+    },
+    {
+      "id": "exact_phrase-02",
+      "group": "exact_phrase",
+      "expected": "supported",
+      "query": "1 August 2025",
+      "filters": {},
+      "returned_chunk_ids": [
+        "789918e6c1382f9dae9b5540bba6829a93d6ee3bc8f5908e1fc6640402734bdb"
+      ],
+      "labelled_chunk_ids": [
+        "789918e6c1382f9dae9b5540bba6829a93d6ee3bc8f5908e1fc6640402734bdb"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "empty_result": false,
+      "diagnostic": "labelled_evidence_found"
+    },
+    {
+      "id": "natural_question-02",
+      "group": "natural_question",
+      "expected": "supported",
+      "query": "When did the July 2025 implementation announcement say the regime would come into effect?",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "789918e6c1382f9dae9b5540bba6829a93d6ee3bc8f5908e1fc6640402734bdb"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": true,
+      "diagnostic": "no_results"
+    },
+    {
+      "id": "exact_phrase-03",
+      "group": "exact_phrase",
+      "expected": "supported",
+      "query": "JINGDONG Coinlink",
+      "filters": {},
+      "returned_chunk_ids": [
+        "7b692b2f30f45e79c2fb141d08cc393343d1dbc25104d0f8965ae4563b3eb06b"
+      ],
+      "labelled_chunk_ids": [
+        "7b692b2f30f45e79c2fb141d08cc393343d1dbc25104d0f8965ae4563b3eb06b"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "empty_result": false,
+      "diagnostic": "labelled_evidence_found"
+    },
+    {
+      "id": "natural_question-03",
+      "group": "natural_question",
+      "expected": "supported",
+      "query": "Who participated in the sandbox announced on 18 July 2024?",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "7b692b2f30f45e79c2fb141d08cc393343d1dbc25104d0f8965ae4563b3eb06b"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": true,
+      "diagnostic": "no_results"
+    },
+    {
+      "id": "exact_phrase-04",
+      "group": "exact_phrase",
+      "expected": "supported",
+      "query": "108 submissions",
+      "filters": {},
+      "returned_chunk_ids": [
+        "6c181664e475191f1da190e46e0448f1b6adff99ce2390d21508b0d77edef38d",
+        "ea52372e1a3f6c9f4caf61bc8e8df6e7314a9e42e61742ca336c003e39193d9a"
+      ],
+      "labelled_chunk_ids": [
+        "6c181664e475191f1da190e46e0448f1b6adff99ce2390d21508b0d77edef38d"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "empty_result": false,
+      "diagnostic": "labelled_evidence_found"
+    },
+    {
+      "id": "natural_question-04",
+      "group": "natural_question",
+      "expected": "supported",
+      "query": "How many submissions were received in the consultation completed in February 2024?",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "6c181664e475191f1da190e46e0448f1b6adff99ce2390d21508b0d77edef38d"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": true,
+      "diagnostic": "no_results"
+    },
+    {
+      "id": "exact_phrase-05",
+      "group": "exact_phrase",
+      "expected": "supported",
+      "query": "HKD25 million",
+      "filters": {},
+      "returned_chunk_ids": [
+        "764927e793e097e1f0aaadfbcae1ee197f1a2308fc340957902607e7dcfd700d"
+      ],
+      "labelled_chunk_ids": [
+        "764927e793e097e1f0aaadfbcae1ee197f1a2308fc340957902607e7dcfd700d"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "empty_result": false,
+      "diagnostic": "labelled_evidence_found"
+    },
+    {
+      "id": "natural_question-05",
+      "group": "natural_question",
+      "expected": "supported",
+      "query": "What capital threshold is stated in paragraph 3.2.33 of the July 2024 consultation conclusions?",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "764927e793e097e1f0aaadfbcae1ee197f1a2308fc340957902607e7dcfd700d"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": true,
+      "diagnostic": "no_results"
+    },
+    {
+      "id": "exact_phrase-06",
+      "group": "exact_phrase",
+      "expected": "supported",
+      "query": "seven (7) calendar days",
+      "filters": {},
+      "returned_chunk_ids": [
+        "4ca2645ae0f3b199deabbe2acbd6464d853b7133a68e1980799437ded4706eae",
+        "bcf53a6d0a5e1355164ccb464a36fa340318e7e8a5dcc150c39ccf39d7f3f830"
+      ],
+      "labelled_chunk_ids": [
+        "4ca2645ae0f3b199deabbe2acbd6464d853b7133a68e1980799437ded4706eae"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "empty_result": false,
+      "diagnostic": "labelled_evidence_found"
+    },
+    {
+      "id": "natural_question-06",
+      "group": "natural_question",
+      "expected": "supported",
+      "query": "How quickly should an issuer acknowledge a complaint under paragraph 8.4.3 of the supervision guideline?",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "4ca2645ae0f3b199deabbe2acbd6464d853b7133a68e1980799437ded4706eae"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": true,
+      "diagnostic": "no_results"
+    },
+    {
+      "id": "crosslingual-01",
+      "group": "crosslingual",
+      "expected": "supported",
+      "query": "2026\u5e744\u670810\u65e5\u7684\u516c\u544a\u5411\u54ea\u4e24\u5bb6\u673a\u6784\u53d1\u51fa\u4e86\u7a33\u5b9a\u5e01\u53d1\u884c\u4eba\u724c\u7167\uff1f",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "46a1bbb5f005877268206e2a66440149df0ae28514632a2d9437ba8227683171"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": true,
+      "diagnostic": "no_results"
+    },
+    {
+      "id": "crosslingual-02",
+      "group": "crosslingual",
+      "expected": "supported",
+      "query": "\u76d1\u7ba1\u6307\u5f15\u7b2c8.4.3\u6bb5\u8981\u6c42\u591a\u5c11\u5929\u5185\u786e\u8ba4\u6536\u5230\u6295\u8bc9\uff1f",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "4ca2645ae0f3b199deabbe2acbd6464d853b7133a68e1980799437ded4706eae"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": true,
+      "diagnostic": "no_results"
+    },
+    {
+      "id": "date-01",
+      "group": "date_filter",
+      "expected": "supported",
+      "query": "108 submissions",
+      "filters": {
+        "source": "hkma",
+        "published_from": "2024-01-01",
+        "published_to": "2024-12-31"
+      },
+      "returned_chunk_ids": [
+        "6c181664e475191f1da190e46e0448f1b6adff99ce2390d21508b0d77edef38d"
+      ],
+      "labelled_chunk_ids": [
+        "6c181664e475191f1da190e46e0448f1b6adff99ce2390d21508b0d77edef38d"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0,
+      "empty_result": false,
+      "diagnostic": "labelled_evidence_found"
+    },
+    {
+      "id": "date-02",
+      "group": "date_filter",
+      "expected": "excluded_by_filter",
+      "query": "seven (7) calendar days",
+      "filters": {
+        "published_from": "2025-01-01",
+        "published_to": "2025-12-31"
+      },
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [
+        "4ca2645ae0f3b199deabbe2acbd6464d853b7133a68e1980799437ded4706eae"
+      ],
+      "hit": null,
+      "reciprocal_rank": null,
+      "empty_result": true,
+      "diagnostic": "expected_empty"
+    },
+    {
+      "id": "unsupported-01",
+      "group": "unsupported",
+      "expected": "unsupported",
+      "query": "What is the MAS stablecoin licensing application fee?",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [],
+      "hit": null,
+      "reciprocal_rank": null,
+      "empty_result": true,
+      "diagnostic": "expected_empty"
+    },
+    {
+      "id": "unsupported-02",
+      "group": "unsupported",
+      "expected": "unsupported",
+      "query": "What will the Bitcoin price be on 1 January 2030?",
+      "filters": {},
+      "returned_chunk_ids": [],
+      "labelled_chunk_ids": [],
+      "hit": null,
+      "reciprocal_rank": null,
+      "empty_result": true,
+      "diagnostic": "expected_empty"
+    },
+    {
+      "id": "ranking-01",
+      "group": "broad_phrase",
+      "expected": "supported",
+      "query": "reserve assets",
+      "filters": {},
+      "returned_chunk_ids": [
+        "ca1d2ef0de481b380aab3ad485c177b49dd49a9312d9e7328b8ecd87f22b006f",
+        "642cb5e9da506cd7df5a734d5d12ce1d49be99b099a9f2f9fb8d874a1df5ba7a",
+        "2a62287ab2ac5c8dae09089940392b17e0fb14b5fd6d5ee56492e4581bee9db8",
+        "f82c8ee6b419bc265f27677f7c47492917492c85b415012ea3c3595e29677fed",
+        "f92405a4ba4e2852289f1930f5eab71fd39b10ff6713f5d92bc00418f6ec506e"
+      ],
+      "labelled_chunk_ids": [
+        "2a9828f7c2b3fb83cfe3cab4c0951993c18262f05873d84d42296656d0db58e6"
+      ],
+      "hit": false,
+      "reciprocal_rank": 0.0,
+      "empty_result": false,
+      "diagnostic": "results_without_labelled_evidence"
+    },
+    {
+      "id": "ranking-02",
+      "group": "broad_phrase",
+      "expected": "supported",
+      "query": "sandbox",
+      "filters": {},
+      "returned_chunk_ids": [
+        "7b692b2f30f45e79c2fb141d08cc393343d1dbc25104d0f8965ae4563b3eb06b",
+        "c182e66ceb50029c3c53e6fa0642d0ba64b7d09c4cb03a62c9423b10fcbb7253",
+        "b891cf903a99fea836a03d741f9e7abed69952882a0bc710d22f0ca4f13bfde4",
+        "c01e2ee371afff7d1acfecb559ee45f1580621fadb20b499b63c1e14f2df97c9",
+        "495c729f04e473a186d6d7bdb8f793dd173de5af721a27aefe1397ba2f15b78a"
+      ],
+      "labelled_chunk_ids": [
+        "c01e2ee371afff7d1acfecb559ee45f1580621fadb20b499b63c1e14f2df97c9"
+      ],
+      "hit": true,
+      "reciprocal_rank": 0.25,
+      "empty_result": false,
+      "diagnostic": "labelled_evidence_found"
+    }
+  ]
+}

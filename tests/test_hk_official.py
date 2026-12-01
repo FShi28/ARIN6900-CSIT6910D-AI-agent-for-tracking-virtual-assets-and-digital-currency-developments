@@ -15,7 +15,9 @@ CHANNELS = [next(c for c in CONFIG if c['id'] == key) for key in ('hksar', 'sfc'
 
 
 def test_live_rss_valid_empty_scope_and_schema_errors():
-    assert official_listing((FIX / 'gov-rss.xml').read_bytes(), CHANNELS[0], CHANNELS[0]['url']) == ([], None)
+    rows, next_page = official_listing((FIX / 'gov-rss.xml').read_bytes(), CHANNELS[0], CHANNELS[0]['url'])
+    assert next_page is None and len(rows) == 1
+    assert rows[0]['title'] == 'Virtual Asset Services Legislation (Amendment) Bill 2026 gazetted'
     for bad in (b'<html>error</html>', b'<!DOCTYPE rss><rss/>'):
         with pytest.raises(ValueError):
             official_listing(bad, CHANNELS[0], CHANNELS[0]['url'])
@@ -27,8 +29,8 @@ def test_live_sfc_pagination_and_subject_filter():
         rows, total = official_listing((FIX / f'sfc-page-{i}.json').read_bytes(), CHANNELS[1], CHANNELS[1]['url'])
         assert total == 46
         results.extend(rows)
-    assert len(results) == 1
-    assert results[0]['url'].endswith('lang=EN&refNo=26EC26')
+    assert len(results) == 14
+    assert any(r['url'].endswith('lang=EN&refNo=26EC26') for r in results)
 
 
 @pytest.mark.parametrize('idx,name,date', [(0, 'gov', '2026-06-10'), (1, 'sfc', '2026-05-27')])

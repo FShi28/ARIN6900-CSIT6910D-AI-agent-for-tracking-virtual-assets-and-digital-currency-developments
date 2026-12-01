@@ -18,6 +18,8 @@ from dashboard_data import load_corpus
 from live_documents import collection_service
 from market_data import market_snapshot
 from research_publications import load_publications
+from stablecoin_scope import merge_official_publications
+from application_scope import included, SCOPE_VERSION
 from virtual_asset_agent.agent_workflow import analyze_regulatory_text, build_llm, get_agent_settings
 
 DEVELOPMENT_FIELDS = ['development_id', 'document_id', 'jurisdiction', 'regulator', 'asset_class',
@@ -210,7 +212,10 @@ def research_chunks(publications):
 
 @st.cache_data(ttl=60, show_spinner=False)
 def research_library(root):
-    return load_publications(Path(root))
+    def published_key(publication):
+        date = pd.to_datetime(publication.get('published'), errors='coerce', utc=True)
+        return date.value if date is not None and not pd.isna(date) else pd.Timestamp.min.value
+    return sorted((p for p in load_publications(Path(root)) if included(p)), key=published_key, reverse=True)
 
 
 def regulatory_frames(data, assessments=None):
@@ -251,10 +256,9 @@ def regulatory_frames(data, assessments=None):
 
 
 def market_frame(snapshots):
-    """Keep the original three-card interface, with explicit real instruments and units."""
+    """Keep stablecoin and RWA metrics with explicit real instruments and units."""
     rows = []
     specifications = [
-        ('coingecko_bitcoin', 'BTC', 'cryptocurrency', 'market_cap', 'USD'),
         ('defillama_stablecoins', 'USDC', 'stablecoin', 'circulating_amount', 'USD at peg'),
         ('defillama_rwa', None, 'rwa', 'protocol_tvl', 'USD')]
     for source_id, instrument, asset_class, metric, unit in specifications:
@@ -298,6 +302,7 @@ def load_frames(root):
             data['chunks'].extend(extra['chunks'])
         except (ValueError, OSError, sqlite3.Error) as exc:
             issues.append(f'Regional data unavailable: {exc}')
+    data = merge_official_publications(data, load_publications(root))
     assessment_map = refresh_document_assessments(root, data)
     try:
         snapshots = market_snapshot(root)
@@ -506,7 +511,7 @@ def generate_daily_brief(root, news, period_label=None):
     yesterday = (datetime.now(timezone.utc) - timedelta(days=1)).strftime('%Y-%m-%d')
 
     dated_news = sorted(
-        [item for item in news if item.get('date') and str(item.get('date')).strip().lower()
+        [item for item in news if included(item) and item.get('date') and str(item.get('date')).strip().lower()
          not in {'nan', 'nat', 'none', 'null', 'unknown', 'undated'}],
         key=lambda item: str(item.get('date') or ''), reverse=True,
     )
@@ -522,7 +527,7 @@ def generate_daily_brief(root, news, period_label=None):
          'url': item.get('url')}
         for item in evidence_items[:8]
     ]
-    evidence_hash = hashlib.sha256(json.dumps(evidence, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+    evidence_hash = hashlib.sha256(json.dumps([SCOPE_VERSION, evidence], sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
     cached = get_daily_brief(db_path, brief_date, evidence_hash)
     if cached:
         return cached
@@ -589,12 +594,12 @@ def search_repository_database(root, query, news_items=None, research_items=None
         text = ' '.join(str(item.get(field, '')) for field in ('title', 'publisher', 'topic', 'jurisdiction'))
         records.append({'kind': 'Financial news', 'title': item.get('title'), 'source': item.get('publisher'),
                         'date': item.get('date'), 'url': item.get('url'), 'text': text,
-                        'publisher': item.get('publisher')})
+                        'publisher': item.get('publisher'), 'topic': item.get('topic')})
     for item in research_items or []:
         text = ' '.join(str(item.get(field, '')) for field in ('title', 'publisher', 'topic', 'kind', 'note'))
         records.append({'kind': 'Research report', 'title': item.get('title'), 'source': item.get('publisher'),
                         'date': item.get('published'), 'url': item.get('url'), 'text': text,
-                        'publisher': item.get('publisher')})
+                        'publisher': item.get('publisher'), 'topic': item.get('topic')})
     for chunk in evidence_chunks or []:
         citation = getattr(chunk, 'citation', None)
         if citation is None and isinstance(chunk, dict):
@@ -626,12 +631,14 @@ def search_repository_database(root, query, news_items=None, research_items=None
                 records.append({'kind': kind or 'Financial news', 'title': title, 'source': publisher,
                                 'date': published, 'url': url,
                                 'text': ' '.join(str(value or '') for value in (title, publisher, jurisdiction, topic)),
-                                'publisher': publisher})
+                                'publisher': publisher, 'topic': topic})
         except sqlite3.Error:
             pass
 
     ranked = []
     for record in records:
+        if not included(record):
+            continue
         haystack = str(record.get('text', '')).casefold()
         matched = sorted({term for term in terms if term in haystack})
         if matched:
@@ -728,7 +735,7 @@ def load_financial_news(root):
                         break
                     except (TypeError, ValueError):
                         continue
-                if title and link and date:
+                if title and link and date and included({'title': title}):
                     items.append({'date': date, 'title': title,
                                   'publisher': source.get('publisher', 'Financial news'),
                                   'jurisdiction': source.get('jurisdiction', 'International'),
