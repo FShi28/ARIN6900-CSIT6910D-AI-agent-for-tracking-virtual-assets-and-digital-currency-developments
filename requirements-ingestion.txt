@@ -1,7 +1,0 @@
-# Python 3.10+; isolated from the demo application's requirements.txt.
-requests==2.32.5
-beautifulsoup4==4.14.2
-PyYAML==6.0.3
-pypdf[crypto]==6.10.0
-# Offline test runner
-pytest==9.0.2
