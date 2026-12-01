@@ -5,28 +5,34 @@
     "url": "https://www.hkma.gov.hk/eng/key-functions/international-financial-centre/stablecoin-issuers/",
     "trust_env": false,
     "max_pages": 1,
-    "batch_size": 8
+    "batch_size": 8,
+    "daily_max_pages": 1,
+    "daily_refresh_limit": 3,
+    "enabled": true
   },
   {
     "id": "charltons",
     "publisher": "Charltons",
     "url": "https://www.charltonslaw.com/news/newsletters/hong-kong-law/",
     "max_pages": 3,
-    "batch_size": 8
+    "batch_size": 8,
+    "enabled": true
   },
   {
     "id": "asifma",
     "publisher": "ASIFMA",
     "url": "https://www.asifma.org/?s=stablecoin",
     "max_pages": 3,
-    "batch_size": 8
+    "batch_size": 8,
+    "enabled": true
   },
   {
     "id": "linklaters",
     "publisher": "Linklaters",
     "url": "https://financialregulation.linklaters.com/?SearchQuery=Hong%20Kong%20stablecoin",
     "max_pages": 3,
-    "batch_size": 8
+    "batch_size": 8,
+    "enabled": true
   },
   {
     "id": "hksar",
@@ -34,15 +40,22 @@
     "url": "https://www.info.gov.hk/gia/rss/general_en.xml",
     "trust_env": false,
     "max_pages": 1,
-    "batch_size": 8
+    "batch_size": 8,
+    "daily_max_pages": 1,
+    "daily_refresh_limit": 3,
+    "enabled": true
   },
   {
     "id": "sfc",
     "publisher": "SFC",
     "url": "https://apps.sfc.hk/edistributionWeb/api/circular/search",
     "trust_env": false,
-    "max_pages": 6,
-    "batch_size": 8
+    "max_pages": 40,
+    "batch_size": 30,
+    "start_year": 2023,
+    "daily_max_pages": 20,
+    "daily_refresh_limit": 3,
+    "enabled": true
   },
   {
     "id": "hkma_brdr",
@@ -50,6 +63,59 @@
     "url": "https://brdr.hkma.gov.hk/restapi/doc-search",
     "trust_env": false,
     "max_pages": 6,
-    "batch_size": 8
+    "batch_size": 8,
+    "daily_max_pages": 6,
+    "daily_refresh_limit": 3,
+    "enabled": true
+  },
+  {
+    "id": "sfc_news",
+    "publisher": "SFC",
+    "url": "https://apps.sfc.hk/edistributionWeb/api/news/search",
+    "trust_env": false,
+    "max_pages": 60,
+    "batch_size": 30,
+    "start_year": 2023,
+    "daily_max_pages": 20,
+    "daily_refresh_limit": 3,
+    "enabled": true
+  },
+  {
+    "id": "hkma_news",
+    "publisher": "HKMA",
+    "url": "https://www.hkma.gov.hk/eng/other-information/rss/rss_press-release.xml",
+    "trust_env": false,
+    "max_pages": 1,
+    "batch_size": 20,
+    "daily_max_pages": 1,
+    "daily_refresh_limit": 3,
+    "enabled": true
+  },
+  {
+    "id": "fstb_policy",
+    "publisher": "FSTB",
+    "url": "https://www.fstb.gov.hk/fsb/en/publication/consult/consult-policy.html",
+    "trust_env": false,
+    "max_pages": 1,
+    "batch_size": 20,
+    "daily_max_pages": 1,
+    "daily_refresh_limit": 3,
+    "enabled": true
+  },
+  {
+    "id": "fstb_news",
+    "publisher": "HKSAR Government",
+    "url": "https://www.fstb.gov.hk/fsb/en/news/press/pressindex.php",
+    "allowed_hosts": [
+      "www.fstb.gov.hk",
+      "www.info.gov.hk"
+    ],
+    "trust_env": false,
+    "max_pages": 5,
+    "batch_size": 50,
+    "start_year": 2022,
+    "daily_max_pages": 2,
+    "daily_refresh_limit": 3,
+    "enabled": true
   }
 ]

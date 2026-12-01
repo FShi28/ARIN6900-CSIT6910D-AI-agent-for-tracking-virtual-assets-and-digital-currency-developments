@@ -61,13 +61,14 @@ document_panel(root, root / 'data/ingestion/hkma.sqlite')
     assert worker.settings()['request_id'] != worker.snapshot()['state']['handled_request_id']
 
 
-def test_app_defaults_to_real_overview(tmp_path, monkeypatch):
+def test_app_defaults_to_daily_briefing(tmp_path, monkeypatch, offline_briefing):
     import app_data
     frames = app_data.regulatory_frames({'documents': [], 'chunks': []})
     monkeypatch.setattr(app_data, 'load_app_data', lambda root: (*frames, app_data.market_frame([]), []))
     app = AppTest.from_file(str(ROOT / 'src/app.py')).run(timeout=20)
     assert not app.exception
-    assert app.sidebar.radio[0].value == 'Overview'
-    app.sidebar.radio[0].set_value('Market Signals').run(timeout=20)
-    assert not app.exception
-    assert any('No market values' in i.value for i in app.info)
+    assert app.sidebar.radio[0].value == 'Daily Briefing'
+    assert any('Daily intelligence briefing' in m.value for m in app.markdown)
+    app.sidebar.radio[0].set_value('Regulatory Monitor').run()
+    assert not app.exception and app.dataframe[0].value.empty
+    assert 'Market Signals' not in app.sidebar.radio[0].options

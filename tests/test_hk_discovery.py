@@ -66,7 +66,7 @@ def test_pdf_does_not_infer_date_from_multiple_body_dates(monkeypatch):
 
 def test_new_document_is_registered_visible_and_not_downloaded_twice(tmp_path, monkeypatch):
     (tmp_path / 'config').mkdir()
-    channel = CONFIG[2]
+    channel = dict(CONFIG[2], enabled=True)
     (tmp_path / 'config/hk_discovery.json').write_text(json.dumps([channel]))
     link = 'https://www.asifma.org/new-response.pdf'
     html = f'<html><section class="mk-search-loop"><article class="research"><h3 class="the-title"><a href="{link}">HKMA stablecoin response</a></h3></article></section></html>'.encode()
@@ -95,7 +95,7 @@ def test_new_document_is_registered_visible_and_not_downloaded_twice(tmp_path, m
 
 def test_blocked_host_is_not_requested_and_other_channels_continue(tmp_path, monkeypatch):
     (tmp_path / 'config').mkdir()
-    (tmp_path / 'config/hk_discovery.json').write_text(json.dumps(CONFIG[:2]))
+    (tmp_path / 'config/hk_discovery.json').write_text(json.dumps([dict(c, enabled=True) for c in CONFIG[:2]]))
     calls = []
     class Fetcher:
         def get(self, url, mime):

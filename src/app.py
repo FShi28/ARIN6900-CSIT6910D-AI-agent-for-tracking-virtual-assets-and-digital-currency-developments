@@ -48,6 +48,10 @@ div[data-testid="stChatMessage"] { border:1px solid #1b2d47; background:#0d1929;
 """, unsafe_allow_html=True)
 
 
+from policy_data import policy_labels
+from daily_updates import freshness
+from live_documents import local_time, collection_service
+
 from app_data import (load_app_data, assessment, research_library, research_chunks,
                       generate_daily_brief, load_financial_news, search_repository_database,
                       answer_analyst_chat)
@@ -85,53 +89,8 @@ def load_json_array(relative_path):
     return []
 
 
-regional_sources = load_json_array('config/regional_sources.json')
-research_sources = load_json_array('config/research_sources.json')
-market_sources = load_json_array('config/market_sources.json')
-hk_stablecoin_sources = load_json_array('config/hk_stablecoin_sources.json')
-hk_cbdc_sources = load_json_array('config/hk_cbdc_sources.json')
-financial_news_sources = load_json_array('config/financial_news_sources.json')
-
-configured_records = (len(regional_sources) + len(research_sources) + len(market_sources)
-                      + len(hk_stablecoin_sources) + len(hk_cbdc_sources)
-                      + len(financial_news_sources))
-
-source_rows = []
-seen = set()
-for item in regional_sources:
-    source_rows.append({'Provider': item.get('source_name') or item.get('publisher'),
-                        'Country / region': item.get('jurisdiction'),
-                        'Coverage': item.get('title') or item.get('scope', 'Primary regulatory publication')})
-for item in research_sources:
-    key = ('research', item.get('publisher'), item.get('topic'))
-    if key not in seen:
-        seen.add(key)
-        source_rows.append({'Provider': item.get('publisher'),
-                            'Country / region': 'International / source-specific',
-                            'Coverage': f"{item.get('kind', 'Research')} · {item.get('topic', 'Digital assets')}"})
-for item in market_sources:
-    key = ('market', item.get('provider'), item.get('scope'))
-    if key not in seen:
-        seen.add(key)
-        source_rows.append({'Provider': item.get('provider'),
-                            'Country / region': 'International market data',
-                            'Coverage': item.get('scope', 'Market observation')})
-for item in hk_stablecoin_sources:
-    key = ('hk-stablecoin', item.get('publisher'), item.get('topic'))
-    if key not in seen:
-        seen.add(key)
-        source_rows.append({'Provider': item.get('publisher'),
-                            'Country / region': item.get('jurisdiction', 'Hong Kong'),
-                            'Coverage': 'Stablecoin policy, licensing, AML/CFT and issuer guidance'})
-for item in hk_cbdc_sources:
-    key = ('hk-cbdc', item.get('publisher'), item.get('topic'))
-    if key not in seen:
-        seen.add(key)
-        source_rows.append({'Provider': item.get('publisher'),
-                            'Country / region': item.get('jurisdiction', 'Hong Kong'),
-                            'Coverage': 'CBDC projects, e-HKD, cross-border pilots and central bank policy'})
-
-source_inventory = pd.DataFrame(source_rows).drop_duplicates()
+discovery_channels = [s for s in load_json_array('config/hk_discovery.json') if s.get('enabled', True)]
+configured_records = len(discovery_channels)
 
 with st.sidebar:
     st.markdown("## ◈ Signal Desk")
@@ -140,7 +99,7 @@ with st.sidebar:
     page = st.radio("Workspace", ["Daily Briefing", "Regulatory Monitor", "Research Library", "Analyst Chat"], label_visibility="collapsed")
     st.divider()
     st.caption("REAL SOURCE DATA")
-    st.caption(f"{configured_records} configured source records across registries")
+    st.caption(f"{configured_records} enabled discovery channels")
 
 def valid_news_date(value):
     if value is None:
@@ -173,11 +132,14 @@ if page == "Daily Briefing":
                          'title': row.get('title') or 'Untitled publication',
                          'publisher': row.get('regulator') or row.get('source_name') or 'Official source',
                          'jurisdiction': row.get('jurisdiction') or 'Unknown',
-                         'topic': row.get('document_type') or 'Regulation',
+                         'topic': ', '.join(row.get('asset_classes') or []) or row.get('document_type') or 'Regulation',
                          'kind': 'Regulation',
                          'url': row.get('source_url') or '#'})
 
+    official_urls = set(documents.source_url) if not documents.empty else set()
     for pub in library:
+        if pub['url'] in official_urls:
+            continue
         date = valid_news_date(pub.get('published'))
         if not date:
             continue
@@ -281,23 +243,73 @@ if page == "Daily Briefing":
             shown += 1
 
 elif page == "Regulatory Monitor":
-    st.markdown("### Regulatory monitor")
-    f1, f2, f3 = st.columns(3)
-    jurisdictions = f1.multiselect("Jurisdiction", sorted(developments.jurisdiction.unique()), default=sorted(developments.jurisdiction.unique()))
-    assets = f2.multiselect("Asset class", sorted({asset for value in developments.asset_class for asset in value.split(', ')}), default=sorted({asset for value in developments.asset_class for asset in value.split(', ')}))
-    risks = f3.multiselect("Risk rating", ["low", "medium", "high", "critical", "unknown"], default=["low", "medium", "high", "critical", "unknown"])
-    filtered = developments[developments.jurisdiction.isin(jurisdictions) & developments.asset_class.map(lambda value: bool(set(value.split(', ')) & set(assets))) & developments.risk_rating.isin(risks)]
-    st.caption(f"Showing {len(filtered)} of {len(developments)} developments")
-    display = filtered[["jurisdiction", "regulator", "asset_class", "lifecycle_stage", "obligation_summary", "risk_rating", "confidence"]].copy()
-    display["confidence"] = display["confidence"].map(assessment)
-    st.dataframe(display, use_container_width=True, hide_index=True)
-    selected = st.selectbox("Inspect evidence", filtered.development_id.tolist() if not filtered.empty else ["No matching records"])
-    if selected != "No matching records":
-        item = filtered[filtered.development_id == selected].iloc[0]
-        st.markdown(f"#### {item.obligation_summary}")
-        for chunk_id in item.evidence_chunk_ids:
-            evidence = chunks[chunks.chunk_id == chunk_id].iloc[0]
-            st.markdown(f'<div class="source-card">{evidence.text}<br><small>{evidence.citation.label} · <a href="{evidence.citation.url}" target="_blank">Open source</a></small></div>', unsafe_allow_html=True)
+    @st.fragment(run_every="60s")
+    def render_monitor():
+        documents, developments, chunks, _, _ = load_app_data(ROOT)
+        st.markdown("### Regulatory monitor")
+        st.caption("Latest official publications and policy announcements. Publication dates do not indicate legal effect.")
+        report_path = ROOT / 'data/ingestion/hk_stablecoins/discovery_report.json'
+        report = {}
+        if report_path.exists():
+            try:
+                report = json.loads(report_path.read_text(encoding='utf-8'))
+            except (ValueError, OSError):
+                st.warning("Collection report unavailable; freshness cannot be verified.")
+        st.caption(f"Last discovery scan: {local_time(report.get('finished_at'))}")
+        st.caption("Default schedule: check sources every 24 hours while this app/server is running. This view refreshes every minute. No new publications is a valid successful check.")
+        if st.button("Check sources now"):
+            collection_service(str(ROOT)).request_run()
+            st.info("Update requested. Collection runs in the background; this view refreshes automatically.")
+        with st.expander("Sources and collection status"):
+            reports = {c.get('channel_id'): c for c in report.get('channels', [])}
+            for channel in discovery_channels:
+                result = reports.get(channel['id'], {})
+                health = freshness(result)
+                st.write(f"{channel['publisher']} · {channel['id']} · {health}")
+                st.caption(f"Last attempt: {local_time(result.get('checked_at'))} · Last successful check: {local_time(result.get('last_success_at'))}")
+                if result.get('status') == 'success':
+                    st.caption(f"New publications: {result.get('added', 0)} · Existing documents rechecked: {result.get('refreshed', 0)} · Updated records: {result.get('updated', 0)}")
+                if health in ('Needs attention', 'Overdue'):
+                    st.warning('This source has not completed a recent successful check. Previous documents are retained.')
+                st.link_button("Source website", channel['url'])
+                if result.get('error'):
+                    st.warning(result['error'])
+                if result.get('pending_beyond_batch') or result.get('next_page_not_scanned'):
+                    st.caption("Additional records/pages remain outside this scan's batch limit.")
+
+        f1, f2, f3 = st.columns(3)
+        jurisdictions = f1.multiselect("Jurisdiction", sorted(developments.jurisdiction.unique()), default=sorted(developments.jurisdiction.unique()))
+        assets = f2.multiselect("Asset class", sorted({asset for value in developments.asset_class for asset in value.split(', ')}), default=sorted({asset for value in developments.asset_class for asset in value.split(', ')}))
+        risks = f3.multiselect("Risk rating", ["low", "medium", "high", "critical", "unknown"], default=["low", "medium", "high", "critical", "unknown"])
+        filtered = developments[developments.jurisdiction.isin(jurisdictions) & developments.asset_class.map(lambda value: bool(set(value.split(', ')) & set(assets))) & developments.risk_rating.isin(risks)]
+        labels = {row['document_id']: policy_labels(row.get('title'), row.get('document_type'))
+                  for row in documents.to_dict('records')}
+        area = st.radio("Development area", ["All", "Policy", "Regulation", "Official update"], horizontal=True)
+        if area != "All":
+            filtered = filtered[filtered.document_id.map(lambda value: labels.get(value, ('Official update', ''))[0] == area)]
+        publication_types = st.multiselect("Document type", sorted({labels[value][1] for value in filtered.document_id if value in labels}))
+        if publication_types:
+            filtered = filtered[filtered.document_id.map(lambda value: labels.get(value, ('', ''))[1] in publication_types)]
+        st.caption("Policy statements, proposals and consultation conclusions are labelled by document type; these labels do not establish binding obligations or current legal status.")
+        st.caption(f"Showing {len(filtered)} of {len(developments)} developments")
+        display = filtered[["jurisdiction", "regulator", "asset_class", "lifecycle_stage", "obligation_summary", "risk_rating", "confidence"]].copy()
+        display['Development area'] = filtered.document_id.map(lambda value: labels.get(value, ('Official update', ''))[0])
+        display['Document type'] = filtered.document_id.map(lambda value: labels.get(value, ('', 'Official announcement'))[1])
+        if not documents.empty:
+            meta = documents.set_index('document_id')
+            for label, field in [('Published', 'published_at'), ('Last collected', 'evidence_last_collected_at'), ('Official source', 'source_url')]:
+                if field in meta:
+                    display[label] = filtered.document_id.map(meta[field])
+        display["confidence"] = display["confidence"].map(assessment)
+        st.dataframe(display, use_container_width=True, hide_index=True)
+        selected = st.selectbox("Inspect evidence", filtered.development_id.tolist() if not filtered.empty else ["No matching records"])
+        if selected != "No matching records":
+            item = filtered[filtered.development_id == selected].iloc[0]
+            st.markdown(f"#### {item.obligation_summary}")
+            for chunk_id in item.evidence_chunk_ids:
+                evidence = chunks[chunks.chunk_id == chunk_id].iloc[0]
+                st.markdown(f'<div class="source-card">{evidence.text}<br><small>{evidence.citation.label} · <a href="{evidence.citation.url}" target="_blank">Open source</a></small></div>', unsafe_allow_html=True)
+    render_monitor()
 
 elif page == "Research Library":
     st.markdown("### Research library")
@@ -306,18 +318,16 @@ elif page == "Research Library":
         st.info("Waiting for the first research collection.")
     topics = st.multiselect("Asset or topic", sorted({pub['topic'] for pub in publications}))
     publishers = st.multiselect("Publisher", sorted({pub['publisher'] for pub in publications}))
-    left, right = st.columns([2, 1])
-    for index, pub in enumerate(publications):
-        if (topics and pub['topic'] not in topics) or (publishers and pub['publisher'] not in publishers):
-            continue
-        column = left if index % 2 == 0 else right
-        with column:
-            st.markdown(f'<div class="source-card"><span class="news-date">{html.escape(str(pub["published"]))}</span><br>'
-                        f'<a href="{html.escape(pub["url"], quote=True)}" target="_blank">{html.escape(pub["title"])}</a>'
-                        f'<div class="news-summary">{html.escape(pub["publisher"])} · {html.escape(pub["kind"])} · {html.escape(pub["topic"])}</div></div>',
-                        unsafe_allow_html=True)
-            if pub.get('related_announcement'):
-                st.link_button("Related official announcement", pub['related_announcement'])
+    filtered_publications = [pub for pub in publications
+                             if (not topics or pub['topic'] in topics)
+                             and (not publishers or pub['publisher'] in publishers)]
+    for pub in filtered_publications:
+        st.markdown(f'<div class="source-card"><span class="news-date">{html.escape(str(pub["published"]))}</span><br>'
+                    f'<a href="{html.escape(pub["url"], quote=True)}" target="_blank">{html.escape(pub["title"])}</a>'
+                    f'<div class="news-summary">{html.escape(pub["publisher"])} · {html.escape(pub["kind"])} · {html.escape(pub["topic"])}</div></div>',
+                    unsafe_allow_html=True)
+        if pub.get('related_announcement'):
+            st.link_button("Related official announcement", pub['related_announcement'])
 
 else:
     st.markdown("### Analyst chat")

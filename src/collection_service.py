@@ -152,6 +152,7 @@ def collect_once(root, db_path, *, include_supplementary=True, source_ids=None):
         results.extend(collect_regions(root))
     if include_supplementary and ((root / 'config/research_sources.json').exists()
                                   or (root / 'config/hk_stablecoin_sources.json').exists()
+                                  or (root / 'config/hk_policy_sources.json').exists()
                                   or (root / 'config/hk_cbdc_sources.json').exists()):
         from research_publications import collect_research
         results.extend(collect_research(root))
@@ -178,13 +179,14 @@ def collect_once(root, db_path, *, include_supplementary=True, source_ids=None):
 
 
 class CollectionService:
-    def __init__(self, root, runner=collect_once, clock=time.time):
+    def __init__(self, root, runner=None, clock=time.time):
         self.root = Path(root).resolve()
         self.directory = self.root / 'data/ingestion/automation'
         self.db_path = self.root / 'data/ingestion/hkma.sqlite'
         self.settings_path = self.directory / 'settings.json'
         self.state_path = self.directory / 'state.json'
-        self.runner, self.clock = runner, clock
+        from daily_updates import collect_daily
+        self.runner, self.clock = runner or collect_daily, clock
         self._wake, self._stop = threading.Event(), threading.Event()
         self._thread = None
         self.worker_error = None
@@ -213,13 +215,18 @@ class CollectionService:
             save_json(self.settings_path, settings)
         self._wake.set()
 
+    @staticmethod
+    def retry_interval(settings, state):
+        seconds = settings['interval_hours'] * 3600
+        return min(seconds, 3600) if state.get('status') in ('failed', 'partial_failure') else seconds
+
     def snapshot(self):
         settings = self.settings()
         state = read_json(self.state_path, {'status': 'not_started'})
         next_due = None
         if settings['enabled'] and state['status'] != 'running':
             next_due = state.get('finished_epoch', self.clock() - settings['interval_hours'] * 3600)
-            next_due = timestamp(next_due + settings['interval_hours'] * 3600)
+            next_due = timestamp(next_due + self.retry_interval(settings, state))
         return {'settings': settings, 'state': state, 'next_due': next_due,
                 'worker_error': self.worker_error,
                 'worker_alive': self._thread is not None and self._thread.is_alive()}
@@ -232,7 +239,7 @@ class CollectionService:
                 prior = read_json(self.state_path, {})
                 requested = settings.get('request_id') != prior.get('handled_request_id')
                 due = (settings['enabled'] and (prior.get('status') == 'running'
-                    or self.clock() >= prior.get('finished_epoch', float('-inf')) + settings['interval_hours'] * 3600))
+                    or self.clock() >= prior.get('finished_epoch', float('-inf')) + self.retry_interval(settings, prior)))
                 if not requested and not due:
                     return False
                 started = self.clock()
