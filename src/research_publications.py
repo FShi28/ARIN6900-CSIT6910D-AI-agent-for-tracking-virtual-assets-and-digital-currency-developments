@@ -22,7 +22,7 @@ from virtual_asset_agent.pipeline import RunLog
 
 def sources(root):
     result = []
-    for name in ('research_sources.json', 'hk_stablecoin_sources.json', 'hk_cbdc_sources.json'):
+    for name in ('research_sources.json', 'hk_stablecoin_sources.json', 'hk_policy_sources.json', 'hk_cbdc_sources.json'):
         path = root / 'config' / name
         if path.exists():
             result.extend(json.loads(path.read_text(encoding='utf-8')))
@@ -50,6 +50,12 @@ def title_key(text):
 
 
 def publication_pages(content, source):
+    if source.get('format') == 'sfc_json':
+        from virtual_asset_agent.collectors.hk_official import news_metadata
+        metadata = news_metadata(content)
+        if metadata['title'] != source['title'] or metadata['published'] != source['published']:
+            raise ValueError('SFC news identity/date changed')
+        return [body_text(BeautifulSoup(json.loads(content)['html'], 'html.parser'))]
     title = title_key(source.get('title_evidence', source['title']))
     if source.get('format') == 'html':
         soup = BeautifulSoup(content, 'html.parser')
@@ -97,7 +103,7 @@ def publication_fetcher(root, source):
     url = source['url']
     log = RunLog(root, source['publisher'])
     max_bytes = publication_size_limit(source)
-    options = dict(scope={'allowed_hosts': [urlsplit(url).hostname]}, http={
+    options = dict(scope={'allowed_hosts': source.get('allowed_hosts', [urlsplit(url).hostname])}, http={
         'user_agent': 'VirtualAssetResearch/0.3 (academic publication pilot)',
         'timeout_seconds': 30, 'max_retries': 1, 'min_interval_seconds': 1,
         'max_redirects': 2, 'max_bytes': max_bytes, 'trust_env': source.get('trust_env', True)})
@@ -108,21 +114,21 @@ def publication_fetcher(root, source):
 
 def collect_publication(root, source, fetcher=None):
     url = source['url']
-    is_html = source.get('format') == 'html'
+    media_type = {'html': 'text/html', 'sfc_json': 'application/json'}.get(source.get('format'), 'application/pdf')
     if fetcher is None:
         with closing(publication_fetcher(root, source)) as owned_fetcher:
-            download = owned_fetcher.get(url, 'text/html' if is_html else 'application/pdf')
+            download = owned_fetcher.get(url, media_type)
     else:
         # A pooled session may serve both small articles and reviewed large PDFs.
         fetcher.options['max_bytes'] = publication_size_limit(source)
         fetcher.options['download_budget_seconds'] = 90 if source.get('collection') == 'hk_cbdc' else None
-        download = fetcher.get(url, 'text/html' if is_html else 'application/pdf')
+        download = fetcher.get(url, media_type)
     return save_publication(root, source, download)
 
 
 def save_publication(root, source, download):
     url = source['url']
-    is_html = source.get('format') == 'html'
+    is_html = source.get('format') in ('html', 'sfc_json')
     digest = sha256(download.content)
     path = snapshot_path(root, url)
     prior = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
@@ -133,7 +139,8 @@ def save_publication(root, source, download):
     chunks = chunk_pages(text, ranges, identity(url, digest), 1800)
     if len(text.strip()) < 300 or not chunks:
         raise ValueError('Insufficient report text')
-    raw = f"data/raw/{digest}.{'html' if is_html else 'pdf'}"
+    extension = 'json' if source.get('format') == 'sfc_json' else 'html' if is_html else 'pdf'
+    raw = f"data/raw/{digest}.{extension}"
     write_immutable(root / raw, download.content)
     record = dict(source, content_sha256=digest, raw_path=raw, chunks=chunks)
     record['downloaded_url'] = getattr(download, 'downloaded_url', url)

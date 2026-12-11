@@ -13,7 +13,8 @@ from virtual_asset_agent.reader import Reader
 
 @st.cache_resource
 def collection_service(root):
-    return CollectionService(root).start()
+    from daily_updates import collect_daily
+    return CollectionService(root, runner=collect_daily).start()
 
 
 def local_time(value):

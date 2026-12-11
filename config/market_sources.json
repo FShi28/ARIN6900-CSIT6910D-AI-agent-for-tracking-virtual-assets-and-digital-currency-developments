@@ -11,14 +11,6 @@
       "scope": "USD-pegged stablecoin circulating amounts and available prices"
     },
     {
-      "id": "coingecko_bitcoin",
-      "provider": "CoinGecko",
-      "url": "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin",
-      "trust_env": true,
-      "verified_on": "2026-10-26",
-      "scope": "Bitcoin market capitalization, price and 24-hour trading volume"
-    },
-    {
       "id": "defillama_rwa",
       "provider": "DefiLlama",
       "url": "https://api.llama.fi/protocols",

@@ -51,25 +51,28 @@ def sfc_scope(text):
 
 def official_listing(content, channel, page_url):
     found = {}
-    if channel['id'] == 'sfc':
+    if channel['id'] in ('sfc', 'sfc_news'):
         data = json.loads(content)
         if not isinstance(data.get('items'), list) or not isinstance(data.get('total'), int):
             raise ValueError('SFC search schema changed')
         for item in data['items']:
-            ref, title = item['refNo'], item['title']
-            if not re.fullmatch(r'\d{2}EC\d+', ref) or item['lang'] != 'EN':
+            news = channel['id'] == 'sfc_news'
+            ref, title = item['newsRefNo' if news else 'refNo'], item['title']
+            if not re.fullmatch(r'\d{2}PR\d+' if news else r'\d{2}EC\d+', ref) or item['lang'] != 'EN':
                 raise ValueError('Unexpected SFC reference or language')
-            if not sfc_scope(title):
+            if not (sfc_scope(title) or re.search(r'virtual assets?|digital assets?', title, re.I)):
                 continue
             # Verified document endpoint used by existing official records.
             url = ('https://apps.sfc.hk/edistributionWeb/api/circular/list-content/'
                    'circular/doc?lang=EN&refNo=' + ref)
+            if news:
+                url = 'https://apps.sfc.hk/edistributionWeb/api/news/content?lang=EN&refNo=' + ref
             found[url] = dict(url=url, title=title, listing_url=page_url)
         return list(found.values()), data['total']
     if b'<!DOCTYPE' in content.upper() or b'<!ENTITY' in content.upper():
         raise ValueError('DTD/entities not allowed in RSS')
     root = ET.fromstring(content)
-    if root.tag != 'rss' or root.findtext('./channel/title') != 'HKSAR Government Press Releases':
+    if root.tag != 'rss' or root.findtext('./channel/title') != ('HKMA: Press Releases' if channel['id'] == 'hkma_news' else 'HKSAR Government Press Releases'):
         raise ValueError('Government RSS identity/layout changed')
     items = root.findall('./channel/item')
     if not items or len(items) > 500:
@@ -77,9 +80,14 @@ def official_listing(content, channel, page_url):
     for item in items:
         title, url = item.findtext('title', ''), item.findtext('link', '')
         description = BeautifulSoup(item.findtext('description', ''), 'html.parser').get_text(' ', strip=True)
-        if not STABLE.search(title + ' ' + description):
+        if not (STABLE.search(title + ' ' + description) or re.search(r'virtual assets?|digital assets?', title + ' ' + description, re.I)):
             continue
         parsed = urlsplit(url)
+        if channel['id'] == 'hkma_news':
+            if parsed.scheme != 'https' or parsed.hostname != 'www.hkma.gov.hk' or not parsed.path.startswith('/eng/news-and-media/press-releases/'):
+                raise ValueError('Unexpected HKMA article URL')
+            found[url] = dict(url=url, title=title, listing_url=page_url)
+            continue
         if (parsed.scheme != 'https' or parsed.hostname != 'www.info.gov.hk'
                 or not re.fullmatch(r'/gia/general/\d{6}/\d{2}/P\d+(?:p)?\.htm', parsed.path)):
             raise ValueError('Unexpected government article URL')
@@ -118,3 +126,16 @@ def official_metadata(content, channel):
         result.update(published=datetime.strptime(raw, '%A, %B %d, %Y').strftime('%Y-%m-%d'),
                       published_precision='day', date_evidence=raw, date_document_evidence='Ends/' + raw)
     return result
+
+
+def news_metadata(content):
+    data = json.loads(content)
+    if (data.get('lang') != 'EN' or not re.fullmatch(r'\d{2}PR\d+', data.get('newsRefNo', ''))
+            or not isinstance(data.get('html'), str) or not data.get('title')):
+        raise ValueError('SFC news content schema changed')
+    text = body_text(BeautifulSoup(data['html'], 'html.parser'))
+    if not STABLE.search(data['title'] + ' ' + text):
+        raise OutsideScope('No stablecoin relevance in SFC announcement')
+    published = datetime.strptime(data['issueDate'].split('T')[0], '%Y-%m-%d').date().isoformat()
+    return dict(title=data['title'], format='sfc_json', published=published,
+                published_precision='day', date_evidence=data['issueDate'])

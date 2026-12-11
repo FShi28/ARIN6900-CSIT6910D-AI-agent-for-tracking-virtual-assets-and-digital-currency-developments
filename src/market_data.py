@@ -53,19 +53,6 @@ def normalize(payload, source):
                 circulation.get('peggedUSD'), 'USD at peg', f'/peggedAssets/{i}/circulating/peggedUSD')
             add(aid, asset['symbol'], 'stablecoin', 'price', asset.get('price'), 'USD',
                 f'/peggedAssets/{i}/price')
-    elif source['id'] == 'coingecko_bitcoin':
-        if (not isinstance(payload, list) or len(payload) != 1
-                or not isinstance(payload[0], dict) or payload[0].get('id') != 'bitcoin'):
-            raise ValueError('Expected one Bitcoin market record')
-        asset = payload[0]
-        updated = asset.get('last_updated')
-        if updated is not None:
-            parsed = datetime.fromisoformat(updated.replace('Z', '+00:00'))
-            if parsed.tzinfo is None:
-                raise ValueError('Provider update timestamp must include a timezone')
-        for field, metric in [('market_cap', 'market_cap'), ('current_price', 'price'),
-                              ('total_volume', 'volume_24h')]:
-            add('bitcoin', 'BTC', 'cryptocurrency', metric, asset.get(field), 'USD', '/0/' + field, updated)
     elif source['id'] == 'defillama_rwa':
         if not isinstance(payload, list):
             raise ValueError('Expected protocol array')

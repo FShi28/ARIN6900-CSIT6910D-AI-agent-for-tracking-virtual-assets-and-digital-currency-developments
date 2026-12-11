@@ -26,11 +26,12 @@ def test_stablecoins_keep_units_and_provenance_without_non_usd_pegs():
     assert not any(r['metric'] == 'market_cap' for r in rows)
 
 
-def test_bitcoin_and_rwa_are_distinct_metrics():
-    rows = normalize([{'id': 'bitcoin', 'market_cap': 200, 'current_price': 20, 'total_volume': None,
-                       'last_updated': '2026-10-01T12:00:00Z'}], BTC)
-    assert [r['metric'] for r in rows] == ['market_cap', 'price']
-    assert rows[0]['observed_at'] == '2026-10-01T12:00:00Z'
+def test_bitcoin_is_no_longer_a_supported_market_source():
+    with pytest.raises(ValueError, match='Unsupported market source'):
+        normalize([{'id': 'bitcoin', 'market_cap': 200}], BTC)
+
+
+def test_legacy_rwa_parser_retains_distinct_metrics():
     rows = normalize([{'id': 'x', 'name': 'Synthetic RWA', 'category': 'RWA', 'tvl': 50},
                       {'id': 'y', 'name': 'Other', 'category': 'Dexes', 'tvl': 100}], RWA)
     assert len(rows) == 1 and rows[0]['metric'] == 'protocol_tvl'
@@ -46,7 +47,7 @@ def test_bad_stablecoin_payload_is_rejected(value):
 @pytest.mark.parametrize('value', [None, -1, float('nan'), float('inf'), True, '100'])
 def test_invalid_values_never_become_zero(value):
     with pytest.raises(ValueError):
-        normalize([{'id': 'bitcoin', 'market_cap': value}], BTC)
+        normalize({'peggedAssets': [{'id': 'usd', 'symbol': 'USD', 'pegType': 'peggedUSD', 'circulating': {'peggedUSD': value}}]}, STABLE)
 
 
 def test_duplicate_identity_rejected():
